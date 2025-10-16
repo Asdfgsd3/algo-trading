@@ -23,7 +23,7 @@ def get_sp500_tickers() -> list[str]:
     tickers = [ticker.replace('.', '-') for ticker in tickers]
     return tickers
 
-def get_data(tickers, start="2018-01-01", end=None, interval="1d") -> pd.DataFrame:
+def get_data(tickers, start="2020-01-01", end=None, interval="1d") -> pd.DataFrame:
     """
     Downloads OHLCV data for multiple tickers via yfinance.
     """
@@ -89,11 +89,11 @@ if __name__ == "__main__":
     tickers = tickers[:50]
 
     # Get S&P 500 benchmark
-    spy_data = get_data(['SPY'], start="2010-01-01")
+    spy_data = get_data(['SPY'], start="2020-01-01")
     spy_close = spy_data.pivot_table(index='Date', values='Adj Close', columns='Ticker')
     spy_cagr = (spy_close.iloc[-1] / spy_close.iloc[0]) ** (1 / (len(spy_close) / 252)) - 1
 
-    data = get_data(tickers, start="2010-01-01")
+    data = get_data(tickers, start="2020-01-01")
     
     signals = make_signals_momentum_breakout(data)
     
