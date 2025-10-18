@@ -23,7 +23,7 @@ def get_sp500_tickers() -> list[str]:
     tickers = [ticker.replace('.', '-') for ticker in tickers]
     return tickers
 
-def get_data(tickers, start="2020-01-01", end=None, interval="1d") -> pd.DataFrame:
+def get_data(tickers, start="2018-01-01", end=None, interval="1d") -> pd.DataFrame:
     """
     Downloads OHLCV data for multiple tickers via yfinance.
     """
@@ -55,7 +55,7 @@ def make_signals_momentum_breakout(
     df: pd.DataFrame,
     momentum_lookback=63,
     top_pct=0.2,
-    breakout_len=20,
+    breakout_len=10,
 ) -> pd.DataFrame:
     """
     Our final "Momentum Breakout" strategy.
@@ -85,15 +85,13 @@ def make_signals_momentum_breakout(
 # ---------- Main ----------
 if __name__ == "__main__":
     tickers = get_sp500_tickers()
-    # For development, use a smaller list of tickers
-    tickers = tickers[:50]
 
     # Get S&P 500 benchmark
-    spy_data = get_data(['SPY'], start="2020-01-01")
+    spy_data = get_data(['SPY'], start="2010-01-01")
     spy_close = spy_data.pivot_table(index='Date', values='Adj Close', columns='Ticker')
     spy_cagr = (spy_close.iloc[-1] / spy_close.iloc[0]) ** (1 / (len(spy_close) / 252)) - 1
 
-    data = get_data(tickers, start="2020-01-01")
+    data = get_data(tickers, start="2010-01-01")
     
     signals = make_signals_momentum_breakout(data)
     
@@ -103,12 +101,10 @@ if __name__ == "__main__":
     signals_pivot['long_exit'] = signals_pivot['long_exit'].astype(bool)
     data_pivot = data.pivot_table(index='Date', columns='Ticker', values=['Open', 'High', 'Low', 'Adj Close', 'Volume'])
 
-    backtest = PortfolioBacktest(data=data_pivot, signals=signals_pivot, capital=100000, max_positions=20, trailing_stop_pct=10)
+    backtest = PortfolioBacktest(data=data_pivot, signals=signals_pivot, capital=100000, max_positions=20, trailing_stop_pct=40)
     portfolio_history = backtest.run()
 
     # --- METRICS ---
-    start_date = portfolio_history['date'].iloc[0]
-    end_date = portfolio_history['date'].iloc[-1]
     final_value = portfolio_history['portfolio_value'].iloc[-1]
     cagr = (final_value / 100000) ** (1 / (len(portfolio_history) / 252)) - 1
     
@@ -119,14 +115,10 @@ if __name__ == "__main__":
     drawdown = (portfolio_history['portfolio_value'] / rolling_max) - 1
     max_drawdown = drawdown.min()
 
-    print("\n--- Backtest Period ---")
-    print(f"Start Date: {start_date.strftime('%Y-%m-%d')}")
-    print(f"End Date: {end_date.strftime('%Y-%m-%d')}")
-
     print("\n--- S&P 500 Benchmark ---")
     print(f"S&P 500 CAGR: {spy_cagr.values[0]:.2%}")
 
-    print("\n--- Final Portfolio Backtest Results (Momentum Breakout) ---")
+    print("\n--- Final Portfolio Backtest Results (Aggressive Momentum Breakout) ---")
     print(f"Final Portfolio Value: ${final_value:,.2f}")
     print(f"CAGR: {cagr:.2%}")
     print(f"Sharpe Ratio: {sharpe:.2f}")
